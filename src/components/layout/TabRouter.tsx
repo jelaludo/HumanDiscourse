@@ -1,5 +1,7 @@
 import { Suspense, lazy } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useAppState } from "../../state/useAppState";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
 
 // Lazy-load each tab so the bundle splits per-tab.
 const TimelineTab     = lazy(() => import("../timeline/TimelineTab"));
@@ -17,17 +19,41 @@ function TabFallback() {
   );
 }
 
+function ActiveTab({ activeTab }: { activeTab: string }) {
+  if (activeTab === "timeline")     return <TimelineTab />;
+  if (activeTab === "map")          return <MapTab />;
+  if (activeTab === "valley")       return <ValleyTab />;
+  if (activeTab === "math")         return <MathTab />;
+  if (activeTab === "alternatives") return <AlternativesTab />;
+  if (activeTab === "glossary")     return <GlossaryTab />;
+  return null;
+}
+
 export default function TabRouter() {
   const { state } = useAppState();
+  const reducedMotion = useReducedMotion();
+
+  if (reducedMotion) {
+    return (
+      <Suspense fallback={<TabFallback />}>
+        <ActiveTab activeTab={state.activeTab} />
+      </Suspense>
+    );
+  }
 
   return (
     <Suspense fallback={<TabFallback />}>
-      {state.activeTab === "timeline"     && <TimelineTab />}
-      {state.activeTab === "map"          && <MapTab />}
-      {state.activeTab === "valley"       && <ValleyTab />}
-      {state.activeTab === "math"         && <MathTab />}
-      {state.activeTab === "alternatives" && <AlternativesTab />}
-      {state.activeTab === "glossary"     && <GlossaryTab />}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={state.activeTab}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+        >
+          <ActiveTab activeTab={state.activeTab} />
+        </motion.div>
+      </AnimatePresence>
     </Suspense>
   );
 }

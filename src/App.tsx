@@ -20,7 +20,7 @@ export default function App() {
           pb-16 on mobile accounts for the 56px (h-14) fixed bottom tab bar
           plus a small buffer; safe-area inset is handled inside TabBar itself.
         */}
-        <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">
+        <main className="flex-1 overflow-y-auto pb-20 lg:pb-0">
           <TabRouter />
         </main>
       </div>
