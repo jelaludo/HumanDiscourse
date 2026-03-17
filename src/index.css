@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "@fontsource/libre-baskerville/400.css";
+@import "@fontsource/libre-baskerville/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+@theme {
+  /* Colors */
+  --color-bg-primary: #0c0b09;
+  --color-bg-surface: #141310;
+  --color-bg-elevated: #1c1b17;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-default: rgba(255, 255, 255, 0.15);
+  --color-text-primary: #e8e4d9;
+  --color-text-secondary: #a09b8c;
+  --color-text-muted: #6b6760;
+
+  --color-phase-gold: #c9a84c;
+  --color-phase-terracotta: #d4845a;
+  --color-phase-slate: #6b9ab8;
+  --color-phase-red: #c05a5a;
+  --color-phase-green: #5a8a6b;
+  --color-phase-violet: #7a8adf;
+  --color-phase-bright-gold: #e8c842;
+  --color-glossary-link: #8a9ec7;
+  --color-tooltip-bg: #1c1b17;
+  --color-modal-backdrop: rgba(0, 0, 0, 0.7);
+
+  /* Fonts */
+  --font-serif: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Breakpoints */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+}
+
+/* CSS custom properties (available outside Tailwind utilities) */
+:root {
+  --bg-primary: #0c0b09;
+  --bg-surface: #141310;
+  --bg-elevated: #1c1b17;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.15);
+  --text-primary: #e8e4d9;
+  --text-secondary: #a09b8c;
+  --text-muted: #6b6760;
+  --phase-gold: #c9a84c;
+  --phase-terracotta: #d4845a;
+  --phase-slate: #6b9ab8;
+  --phase-red: #c05a5a;
+  --phase-green: #5a8a6b;
+  --phase-violet: #7a8adf;
+  --phase-bright-gold: #e8c842;
+  --glossary-link: #8a9ec7;
+  --tooltip-bg: #1c1b17;
+  --modal-backdrop: rgba(0, 0, 0, 0.7);
+}
+
+/* Base dark theme styles */
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+}
+
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
