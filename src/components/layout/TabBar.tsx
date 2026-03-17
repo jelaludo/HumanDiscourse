@@ -62,6 +62,17 @@ function LightbulbIcon() {
   );
 }
 
+function EyeIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg">
+      <path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6Z"
+        stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx="10" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 function BookIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"
@@ -90,6 +101,7 @@ const TABS: TabDef[] = [
   { id: "valley",       label: "The Valley",   Icon: TriangleAlertIcon },
   { id: "math",         label: "The Math",     Icon: SigmaIcon },
   { id: "alternatives", label: "Alternatives", Icon: LightbulbIcon },
+  { id: "epistemic",    label: "Epistemic",    Icon: EyeIcon },
   { id: "glossary",     label: "Glossary",     Icon: BookIcon },
 ];
 

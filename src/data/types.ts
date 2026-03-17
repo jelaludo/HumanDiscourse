@@ -67,4 +67,4 @@ export interface DesignPrinciple {
   inspiration: string;
 }
 
-export type TabId = "timeline" | "map" | "valley" | "math" | "alternatives" | "glossary";
+export type TabId = "timeline" | "map" | "valley" | "math" | "alternatives" | "epistemic" | "glossary";

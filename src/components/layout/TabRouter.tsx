@@ -9,6 +9,7 @@ const MapTab          = lazy(() => import("../map/PlatformMapTab"));
 const ValleyTab       = lazy(() => import("../valley/ValleyTab"));
 const MathTab         = lazy(() => import("../math/MathTab"));
 const AlternativesTab = lazy(() => import("../alternatives/AlternativesTab"));
+const EpistemicTab    = lazy(() => import("../epistemic/EpistemicTab"));
 const GlossaryTab     = lazy(() => import("../glossary/GlossaryTab"));
 
 function TabFallback() {
@@ -25,6 +26,7 @@ function ActiveTab({ activeTab }: { activeTab: string }) {
   if (activeTab === "valley")       return <ValleyTab />;
   if (activeTab === "math")         return <MathTab />;
   if (activeTab === "alternatives") return <AlternativesTab />;
+  if (activeTab === "epistemic")    return <EpistemicTab />;
   if (activeTab === "glossary")     return <GlossaryTab />;
   return null;
 }

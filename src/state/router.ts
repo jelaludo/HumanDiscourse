@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { TabId } from "../data/types";
 
-const VALID_TABS: TabId[] = ["timeline", "map", "valley", "math", "alternatives", "glossary"];
+const VALID_TABS: TabId[] = ["timeline", "map", "valley", "math", "alternatives", "epistemic", "glossary"];
 const DEFAULT_TAB: TabId = "timeline";
 
 /**
