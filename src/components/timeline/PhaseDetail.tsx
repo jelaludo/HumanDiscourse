@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Phase } from '../../data/types';
 import PhaseHeader from './PhaseHeader';
 import PhaseContent from './PhaseContent';
-import PhaseCharts from './PhaseCharts';
+import MiniBarStrip from './MiniBarStrip';
 
 interface PhaseDetailProps {
   phase: Phase;
@@ -18,18 +18,16 @@ export default function PhaseDetail({ phase, comparisonPhase }: PhaseDetailProps
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.25, ease: 'easeOut' }}
-        className="grid grid-cols-1 lg:grid-cols-2 gap-8"
+        className="flex flex-col gap-8"
       >
-        {/* Left column: header + content */}
-        <div>
+        {/* Top row: header left, profile right on desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 lg:gap-10 items-start">
           <PhaseHeader phase={phase} />
           <PhaseContent phase={phase} />
         </div>
 
-        {/* Right column: charts */}
-        <div>
-          <PhaseCharts phase={phase} comparisonPhase={comparisonPhase} />
-        </div>
+        {/* Axis scores bar strip: full width below */}
+        <MiniBarStrip phase={phase} comparisonPhase={comparisonPhase} />
       </motion.div>
     </AnimatePresence>
   );

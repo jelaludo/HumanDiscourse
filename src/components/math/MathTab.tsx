@@ -1,82 +1,67 @@
-const PREVIEW_CARDS = [
-  {
-    name: "Metcalfe's Law",
-    description: "Watch network value grow as n² with each new connection",
-  },
-  {
-    name: "Network Topology",
-    description:
-      "Explore how echo chambers and hub dominance emerge from different network structures",
-  },
-  {
-    name: "Game Theory",
-    description:
-      "Simulate truth-seeking vs attention-seeking agents and watch Nash equilibria shift",
-  },
-  {
-    name: "Signal-to-Noise",
-    description:
-      "Visualize Shannon entropy and information density across all 10 phases",
-  },
+import { useState, lazy, Suspense } from 'react';
+
+const MetcalfeLaw = lazy(() => import('./MetcalfeLaw'));
+const NetworkTopology = lazy(() => import('./NetworkTopology'));
+const GameTheory = lazy(() => import('./GameTheory'));
+const SignalNoise = lazy(() => import('./SignalNoise'));
+
+type MathSection = 'metcalfe' | 'topology' | 'game-theory' | 'signal-noise';
+
+const SECTIONS: { id: MathSection; label: string; icon: string }[] = [
+  { id: 'metcalfe',     label: "Metcalfe's Law",    icon: '⬡' },
+  { id: 'topology',     label: 'Network Topology',   icon: '◎' },
+  { id: 'game-theory',  label: 'Game Theory',        icon: '⚖' },
+  { id: 'signal-noise', label: 'Signal / Noise',     icon: '〜' },
 ];
 
-export default function MathTab() {
+function Loading() {
   return (
-    <div className="max-w-3xl mx-auto px-4 py-16 flex flex-col items-center text-center">
-      {/* Icon */}
-      <svg
-        width="64"
-        height="64"
-        viewBox="0 0 64 64"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="mb-6"
-        aria-hidden="true"
-      >
-        <text
-          x="50%"
-          y="54%"
-          dominantBaseline="middle"
-          textAnchor="middle"
-          fontSize="52"
-          fontFamily="serif"
-          fill="var(--text-muted)"
-        >
-          Σ
-        </text>
-      </svg>
+    <div className="flex items-center justify-center py-20 text-text-muted font-mono text-sm animate-pulse">
+      Loading visualization...
+    </div>
+  );
+}
 
-      {/* Heading */}
-      <h1 className="text-3xl font-bold font-serif text-text-primary mb-2">
+export default function MathTab() {
+  const [active, setActive] = useState<MathSection>('metcalfe');
+
+  return (
+    <div className="p-4 md:p-6 max-w-5xl mx-auto">
+      {/* Header */}
+      <h1 className="text-3xl font-bold font-serif text-text-primary mb-1">
         The Math
       </h1>
-
-      {/* Subtitle */}
-      <p className="text-text-secondary mb-10">
-        Interactive explorations coming in Phase 2
+      <p className="text-text-secondary mb-6">
+        Interactive models behind the evolution of discourse
       </p>
 
-      {/* Preview cards grid */}
-      <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 opacity-60">
-        {PREVIEW_CARDS.map((card) => (
-          <div
-            key={card.name}
-            className="relative bg-bg-surface border border-border-subtle rounded-lg p-4 text-left"
+      {/* Sub-nav pills */}
+      <div className="flex flex-wrap gap-2 mb-8">
+        {SECTIONS.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => setActive(s.id)}
+            className={`
+              px-4 py-2 rounded-lg font-mono text-sm transition-colors
+              ${active === s.id
+                ? 'bg-bg-elevated border border-border-default text-text-primary'
+                : 'bg-bg-surface border border-border-subtle text-text-muted hover:text-text-secondary hover:border-border-default'
+              }
+            `}
           >
-            {/* Coming Soon badge */}
-            <span className="absolute top-3 right-3 text-xs font-mono text-text-muted bg-bg-elevated px-2 py-0.5 rounded-full">
-              Coming Soon
-            </span>
-
-            <h3 className="font-bold text-text-primary mb-1 pr-24">
-              {card.name}
-            </h3>
-            <p className="text-text-secondary text-sm leading-relaxed">
-              {card.description}
-            </p>
-          </div>
+            <span className="mr-1.5">{s.icon}</span>
+            {s.label}
+          </button>
         ))}
       </div>
+
+      {/* Active visualization */}
+      <Suspense fallback={<Loading />}>
+        {active === 'metcalfe'     && <MetcalfeLaw />}
+        {active === 'topology'     && <NetworkTopology />}
+        {active === 'game-theory'  && <GameTheory />}
+        {active === 'signal-noise' && <SignalNoise />}
+      </Suspense>
     </div>
   );
 }
