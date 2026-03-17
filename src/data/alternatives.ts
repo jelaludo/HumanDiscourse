@@ -1,0 +1,211 @@
+import type { RepairMechanism, DesignPrinciple } from './types';
+
+export const REPAIR_MECHANISMS: RepairMechanism[] = [
+  {
+    id: "community-fact-checking",
+    name: "Community Fact-Checking",
+    description: "Crowd-sourced verification systems in which community members collaboratively assess the accuracy of claims, with algorithmic aggregation filtering for cross-partisan consensus to prevent ideological capture.",
+    examples: [
+      "Twitter/X Community Notes; uses bridging-based ranking to display only notes that contributors across political divides find helpful",
+      "Wikipedia's dispute resolution and citation-required policies; effectively a slow-form community fact-checking system",
+      "Snopes and similar dedicated fact-checking outlets; professional staff rather than crowd-sourced but serving a similar epistemic function",
+      "Stack Overflow's accepted answers and downvoting system; community verification of technical claims",
+    ],
+    strengths: [
+      "Scales better than purely professional fact-checking by distributing the labor",
+      "Cross-partisan consensus mechanisms can prevent ideological capture",
+      "Community members often have domain expertise that professional fact-checkers lack",
+      "Transparent process; the reasoning behind assessments can be examined and challenged",
+    ],
+    limitations: [
+      "Coverage is sparse; only a small fraction of misleading content receives community notes",
+      "Consensus threshold may filter out accurate but politically charged corrections",
+      "Contributor pool is typically small and may not be representative",
+      "Slow relative to viral spread; corrections often reach fewer people than the original false claim",
+    ],
+    relatedTerms: ["epistemic-accountability", "moderation-scaling-problem", "signal-to-noise-ratio"],
+  },
+  {
+    id: "structured-debate",
+    name: "Structured Debate",
+    description: "Platforms that impose formal argumentative structure on discussion, requiring participants to locate contributions within an explicit pro/con argument tree rather than posting free-form reactions.",
+    examples: [
+      "Kialo; organizes debates as claim trees with explicit pro and con branches for each proposition",
+      "Scholastic disputatio; the medieval university practice that required formal thesis, objection, and response structure",
+      "Oxford-style debate; structured format with defined propositions, speakers, and rebuttals",
+      "LessWrong's norm of 'steelmanning'; requiring that you articulate the strongest version of an opposing view before responding",
+    ],
+    strengths: [
+      "Forces engagement with the strongest version of opposing arguments rather than strawmen",
+      "Creates a persistent, navigable map of the argument space on any given question",
+      "Reduces tribal signaling by requiring substantive engagement with claims",
+      "Naturally surfaces points of genuine disagreement versus talking past each other",
+    ],
+    limitations: [
+      "High participation friction; most users default to lower-effort unstructured platforms",
+      "Tree structure works poorly for multi-dimensional or open-ended questions",
+      "Adoption is limited; structured debate platforms have small user bases",
+      "Can create false symmetry between well-supported and poorly-supported positions",
+    ],
+    relatedTerms: ["epistemic-accountability", "falsifiability", "knowledge-fragmentation"],
+  },
+  {
+    id: "reputation-weighted-discourse",
+    name: "Reputation-Weighted Discourse",
+    description: "Systems in which contributions from users with established track records of accuracy or quality receive greater visibility or weight, counteracting the anonymizing effect of open platforms.",
+    examples: [
+      "Stack Overflow's reputation system; determines voting power, moderation privileges, and content visibility",
+      "Academic citation counts; a rough reputation signal that affects how much weight a paper's claims receive",
+      "Prediction market track records; Metaculus displays calibration scores that allow users to assess forecasters' past accuracy",
+      "Wikipedia's admin and reviewer hierarchy; experienced editors have greater authority to resolve disputes",
+    ],
+    strengths: [
+      "Aligns incentives toward quality; contributors who want influence must establish a track record",
+      "Allows communities to distinguish between experts and novices without formal credentialing",
+      "Creates accountability; reputational stakes discourage bad-faith contributions",
+      "Empirically effective; Stack Overflow and Wikipedia show that reputation systems can maintain quality at scale",
+    ],
+    limitations: [
+      "Reputation can be gamed through strategic engagement rather than genuine quality",
+      "Matthew effect; early contributors accumulate disproportionate reputation, reducing mobility",
+      "Domain specificity; reputation in one area may not transfer appropriately to another",
+      "Reputation systems can entrench incumbents and create hostile environments for newcomers",
+    ],
+    relatedTerms: ["epistemic-accountability", "signal-to-noise-ratio", "incentive-distortion"],
+  },
+  {
+    id: "pre-registration",
+    name: "Pre-registration",
+    description: "The practice of publicly committing to a research design, hypotheses, and analysis plan before collecting data, making it impossible to retrospectively select analyses based on results.",
+    examples: [
+      "AsPredicted.org and OSF Registries; platforms for researchers to publicly time-stamp their hypotheses before data collection",
+      "Clinical trials registration; the FDA and WHO require prospective registration of clinical trials before enrollment",
+      "Registered Reports journal format; journals peer-review and conditionally accept papers before data are collected",
+      "Pre-analysis plans in economics; increasingly required by leading journals for experimental studies",
+    ],
+    strengths: [
+      "Eliminates p-hacking by making the full analysis decision tree visible and fixed in advance",
+      "Reduces publication bias; pre-registered null results are harder for journals to ignore",
+      "Separates confirmatory from exploratory analysis; both are valid but should be clearly distinguished",
+      "Creates a verifiable epistemic trail; readers can check whether the analysis matched the plan",
+    ],
+    limitations: [
+      "Adoption is uneven; common in clinical medicine and growing in psychology but rare in many fields",
+      "Pre-registered analyses can be too rigid; genuine data anomalies may require deviation from the plan",
+      "Does not prevent fraud; researchers can still falsify data or ignore deviations without disclosure",
+      "Imposes administrative overhead that may deter researchers, especially in early exploratory work",
+    ],
+    relatedTerms: ["p-hacking", "publication-bias", "epistemic-accountability", "falsifiability"],
+  },
+  {
+    id: "registered-reports",
+    name: "Registered Reports",
+    description: "A publication format in which journals peer-review and conditionally accept papers based on their design and hypotheses before data collection, guaranteeing publication regardless of outcome.",
+    examples: [
+      "Over 300 journals now offer Registered Reports as a submission format, including Nature Human Behaviour and PLOS ONE",
+      "The Registered Replication Reports project; coordinated multi-lab replications of key findings",
+      "The Center for Open Science's Registered Reports initiative; providing infrastructure and advocacy",
+      "Cortex journal's fully Registered Reports editorial policy for experimental psychology",
+    ],
+    strengths: [
+      "Directly addresses publication bias; journals commit to publish regardless of statistical significance",
+      "Peer review occurs at the stage when it can actually improve the study design",
+      "Creates a credible commitment device that makes the full research plan public and reviewable",
+      "Evidence suggests Registered Reports produce higher rates of null results; consistent with reduced publication bias",
+    ],
+    limitations: [
+      "Slow; the two-stage review process extends time to publication",
+      "Poorly suited to exploratory research, secondary data analysis, or fast-moving empirical questions",
+      "Requires significant journal infrastructure and editorial willingness to change practices",
+      "Can create perverse incentives if researchers treat the registered plan as a ceiling rather than a floor",
+    ],
+    relatedTerms: ["publication-bias", "p-hacking", "pre-registration", "epistemic-accountability"],
+  },
+  {
+    id: "preprint-servers",
+    name: "Preprint Servers",
+    description: "Open-access repositories where researchers post manuscripts before or during peer review, enabling rapid dissemination and community feedback independent of journal publication timelines.",
+    examples: [
+      "arXiv; the original preprint server (1991), covering physics, mathematics, and computer science",
+      "bioRxiv and medRxiv; biology and medicine preprint servers that became critical infrastructure during COVID-19",
+      "SSRN; Social Science Research Network; covering economics, law, and social sciences",
+      "PsyArXiv; psychology preprints, part of the Center for Open Science's infrastructure",
+    ],
+    strengths: [
+      "Dramatically accelerates knowledge dissemination; from months/years to days",
+      "Enables community feedback before formal publication; crowd-sourced pre-review",
+      "Democratizes access; preprints are free to read, unlike most journal articles",
+      "Creates a time-stamped public record of when results were first reported",
+    ],
+    limitations: [
+      "No guarantee of accuracy or validity; preprints have not completed peer review",
+      "High-profile preprints are sometimes cited before their claims are verified",
+      "COVID-19 demonstrated the risks; widely cited preprints that were later retracted influenced policy decisions",
+      "Creates a two-tier literature; peer-reviewed and preprint; that can be confusing for non-specialist readers",
+    ],
+    relatedTerms: ["publication-bias", "epistemic-accountability", "arxiv"],
+  },
+  {
+    id: "ai-assisted-analysis",
+    name: "AI-Assisted Analysis",
+    description: "The use of large language models and other AI systems to summarize, fact-check, synthesize, and contextualize large bodies of discourse, potentially bridging the gap between information volume and human comprehension capacity.",
+    examples: [
+      "Perplexity AI; synthesizes answers to factual questions from multiple sources with citations",
+      "Community Notes AI; proposals to use LLMs to generate candidate notes for human review",
+      "Academic literature synthesis tools; Elicit, Consensus, and similar tools that summarize research on a question",
+      "Automated claim extraction and source-linking; tools that identify factual claims in text and link them to supporting or contradicting evidence",
+    ],
+    strengths: [
+      "Can process volumes of information far beyond human capacity; enabling synthesis at scale",
+      "Consistent application of criteria across large corpora; not subject to human fatigue or selective attention",
+      "Can surface relevant prior discussions and contradictions that human readers would miss",
+      "Potentially available at the speed of content production rather than lagging behind",
+    ],
+    limitations: [
+      "LLMs hallucinate; producing plausible-sounding but factually incorrect summaries",
+      "Epistemically opaque; it is often unclear how AI systems reach their conclusions",
+      "May entrench existing biases in training data; systematically distorting synthesis in non-obvious ways",
+      "Risk of outsourcing epistemic judgment to systems whose reliability and incentives are poorly understood",
+    ],
+    relatedTerms: ["epistemic-accountability", "signal-to-noise-ratio", "knowledge-fragmentation"],
+  },
+];
+
+export const DESIGN_PRINCIPLES: DesignPrinciple[] = [
+  {
+    id: "version-control-for-ideas",
+    name: "Version Control for Ideas",
+    description: "Treating knowledge claims as versioned artifacts that can be tracked, branched, forked, and merged; with full change history; borrowing the infrastructure of software version control to make the evolution of ideas explicit and accountable.",
+    inspiration: "Git and GitHub; the version control systems that transformed collaborative software development by making every change attributable, reversible, and reviewable. The key insight is that version control does not just track changes; it creates an epistemic audit trail that enables accountability, collaboration, and recovery from error. Applied to knowledge claims, this would mean: every claim has a unique identifier; every edit is attributed and time-stamped; conflicting versions can coexist and be explicitly compared; and the history of a claim's evolution is fully visible.",
+  },
+  {
+    id: "epistemic-markets",
+    name: "Epistemic Markets",
+    description: "Using market mechanisms; prediction markets, betting, and reputation stakes; to aggregate dispersed information and create incentives for participants to reveal their true beliefs rather than perform social signaling.",
+    inspiration: "Hayek's insight that prices aggregate distributed knowledge more efficiently than central planning, combined with Robin Hanson's work on futarchy and prediction markets as decision-making institutions. Epistemic markets operate on the principle that people reveal their true probability estimates when they have skin in the game; if you can profit by being right and lose by being wrong, you have a strong incentive toward calibrated honesty rather than tribal signaling. Platforms like Metaculus and Polymarket implement versions of this principle for public forecasting questions.",
+  },
+  {
+    id: "transparent-error-tracking",
+    name: "Transparent Error Tracking",
+    description: "Building explicit error-correction infrastructure into knowledge platforms; with mechanisms for flagging, tracking, and resolving inconsistencies, retractions, and updates in a way that is visible to all users who encountered the original claim.",
+    inspiration: "Software bug tracking (GitHub Issues, JIRA) and academic retraction databases (Retraction Watch, PubMed's retraction notices). The problem these systems address is asymmetric correction: when a false claim is retracted or corrected, the correction almost never reaches the same audience as the original claim. Transparent error tracking would require that corrections propagate along the same network pathways as original claims; if you saw the original, you see the correction. This is technically feasible but requires deliberate platform design choices that current platforms have no incentive to make.",
+  },
+  {
+    id: "aligned-incentives",
+    name: "Aligned Incentives",
+    description: "Designing platform economics and reward structures so that the behaviors that maximize individual benefit for participants also produce epistemically valuable collective outcomes.",
+    inspiration: "The contrast between the prisoner's dilemma equilibrium of current social media (individually rational behavior produces collectively bad epistemic outcomes) and the cooperative equilibrium that emerges when payoffs are redesigned. Stack Overflow provides a partial existence proof: its reputation system rewards behavior (writing clear, accurate answers; asking well-specified questions) that also produces collective value. Subscription-funded platforms have better-aligned incentives than advertising-funded ones because subscriber value requires genuine quality rather than attention capture. The challenge is designing aligned incentives that can achieve the network effects scale required to matter.",
+  },
+  {
+    id: "forkable-knowledge-repositories",
+    name: "Forkable Knowledge Repositories",
+    description: "Enabling communities to copy, adapt, and evolve shared knowledge bases without requiring permission from the original maintainers; allowing divergent communities to maintain their own versions while preserving the ability to merge improvements back.",
+    inspiration: "Open-source software culture, in which forking a repository is a normal and healthy response to disagreement about direction. The Wikipedia model; a single centralized knowledge base with centralized governance; is powerful but brittle: ideological conflicts within the governance structure can lead to stagnation or capture. Forkable knowledge bases would allow communities with different epistemic standards, framings, or political assumptions to maintain divergent versions, while cross-community tools could identify consensus claims (propositions where all major forks agree) and contested claims (where forks diverge). This preserves pluralism without sacrificing the possibility of synthesis.",
+  },
+  {
+    id: "ai-assisted-synthesis",
+    name: "AI-Assisted Synthesis",
+    description: "Using AI systems as infrastructure for aggregating, summarizing, and cross-referencing large bodies of discourse; with explicit uncertainty quantification and source attribution; to give human participants access to the full context of a discussion without reading every message.",
+    inspiration: "The gap between information production and human comprehension capacity is the central bottleneck of modern discourse. AI language models can process and summarize large bodies of text with reasonable accuracy; the challenge is making them epistemically reliable (with calibrated uncertainty and genuine source attribution) rather than merely fluent. The design principle here is AI as epistemic infrastructure rather than AI as oracle: not a system that tells you what to believe but one that gives you an accurate map of what is being claimed, by whom, on what evidence, and with what degree of consensus. This requires explicit design choices around uncertainty quantification, source provenance, and the distinction between synthesis and endorsement.",
+  },
+];
