@@ -5,8 +5,8 @@ import { useAppState } from "../../state/useAppState";
 const TimelineTab     = lazy(() => import("../timeline/TimelineTab"));
 const MapTab          = lazy(() => import("../map/PlatformMapTab"));
 const ValleyTab       = lazy(() => import("../valley/ValleyTab"));
-const MathTab         = lazy(() => import("../tabs/MathTab"));
-const AlternativesTab = lazy(() => import("../tabs/AlternativesTab"));
+const MathTab         = lazy(() => import("../math/MathTab"));
+const AlternativesTab = lazy(() => import("../alternatives/AlternativesTab"));
 const GlossaryTab     = lazy(() => import("../glossary/GlossaryTab"));
 
 function TabFallback() {
