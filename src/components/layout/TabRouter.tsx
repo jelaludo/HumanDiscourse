@@ -7,7 +7,7 @@ const MapTab          = lazy(() => import("../map/PlatformMapTab"));
 const ValleyTab       = lazy(() => import("../tabs/ValleyTab"));
 const MathTab         = lazy(() => import("../tabs/MathTab"));
 const AlternativesTab = lazy(() => import("../tabs/AlternativesTab"));
-const GlossaryTab     = lazy(() => import("../tabs/GlossaryTab"));
+const GlossaryTab     = lazy(() => import("../glossary/GlossaryTab"));
 
 function TabFallback() {
   return (
