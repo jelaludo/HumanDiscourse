@@ -207,10 +207,11 @@ export default function NetworkTopology() {
   // ------------------------------------------------------------------
   // Spread animation driven entirely in D3
   // ------------------------------------------------------------------
-  const startSpread = useCallback((topo: TopologyType) => {
+  const startSpread = useCallback((topo: TopologyType, force?: boolean) => {
     const svgEl = svgRef.current;
     const data = graphRef.current;
-    if (!svgEl || !data || spreading) return;
+    if (!svgEl || !data) return;
+    if (!force && spreading) return;
 
     clearTimers();
     setSpreading(true);
@@ -331,14 +332,19 @@ export default function NetworkTopology() {
                   .attr("stroke", palette.light)
                   .attr("stroke-width", 2);
               } else {
-                // Reached node: flash bright then settle to layer gradient color
+                // Reached node: grow + flash bright, then settle to layer gradient color
+                const nd = nodeMap.get(nodeId);
+                const baseR = nodeRadius(nd?.degree ?? 0, md);
                 node
                   .transition().duration(150)
+                  .attr("r", baseR + 5)
                   .attr("fill", palette.light)
-                  .attr("stroke", color)
-                  .attr("stroke-width", 1.5)
-                  .transition().duration(400)
+                  .attr("stroke", palette.light)
+                  .attr("stroke-width", 2)
+                  .transition().duration(500)
+                  .attr("r", baseR)
                   .attr("fill", color)
+                  .attr("stroke", color)
                   .attr("stroke-width", 1);
               }
             });
@@ -433,10 +439,10 @@ export default function NetworkTopology() {
 
     simulationRef.current = simulation;
 
-    // Autoplay spread after layout settles
+    // Autoplay spread after layout settles (force=true bypasses spreading guard)
     if (!autoplayDoneRef.current) {
       autoplayDoneRef.current = true;
-      const t = setTimeout(() => startSpread(topology), 1500);
+      const t = setTimeout(() => startSpread(topology, true), 2000);
       timersRef.current.push(t);
     }
 
@@ -464,7 +470,7 @@ export default function NetworkTopology() {
               {TOPOLOGY_LABELS[t]}
             </button>
           ))}
-          <button onClick={() => startSpread(topology)} disabled={spreading}
+          <button onClick={() => startSpread(topology, true)} disabled={spreading}
             className={["ml-auto px-4 py-1.5 rounded-full text-sm font-mono border transition-colors duration-150",
               spreading ? "opacity-50 cursor-not-allowed border-border-subtle text-text-muted" : "border-border-default text-text-primary hover:bg-bg-elevated"].join(" ")}>
             {spreading ? "Spreading..." : "↻ Replay"}

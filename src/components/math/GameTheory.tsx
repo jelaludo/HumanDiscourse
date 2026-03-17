@@ -193,6 +193,42 @@ function PayoffCell({
 }
 
 // ---------------------------------------------------------------------------
+// Matrix cell with hover tooltip
+// ---------------------------------------------------------------------------
+
+function MatrixCell({
+  value,
+  onChange,
+  disabled,
+  hint,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  disabled: boolean;
+  hint: string;
+}) {
+  const [showHint, setShowHint] = useState(false);
+
+  return (
+    <div
+      className="flex justify-center relative"
+      onMouseEnter={() => setShowHint(true)}
+      onMouseLeave={() => setShowHint(false)}
+    >
+      <PayoffCell value={value} onChange={onChange} disabled={disabled} />
+      {showHint && (
+        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-50
+                        bg-bg-elevated border border-border-default rounded-lg px-3 py-2
+                        text-xs text-text-secondary font-serif leading-relaxed
+                        w-56 shadow-lg pointer-events-none">
+          {hint}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // D3 chart
 // ---------------------------------------------------------------------------
 
@@ -536,39 +572,35 @@ export default function GameTheory() {
           <div className="text-xs font-mono text-phase-violet text-right pr-2 whitespace-nowrap">
             Truth-seeker
           </div>
-          <div className="flex justify-center">
-            <PayoffCell
-              value={matrix.ttReward}
-              onChange={(v) => setMatrixField("ttReward", v)}
-              disabled={isRunning}
-            />
-          </div>
-          <div className="flex justify-center">
-            <PayoffCell
-              value={matrix.taReward}
-              onChange={(v) => setMatrixField("taReward", v)}
-              disabled={isRunning}
-            />
-          </div>
+          <MatrixCell
+            value={matrix.ttReward}
+            onChange={(v) => setMatrixField("ttReward", v)}
+            disabled={isRunning}
+            hint="Mutual cooperation reward. When both share accurate content; both benefit equally. Higher = stronger incentive to cooperate."
+          />
+          <MatrixCell
+            value={matrix.taReward}
+            onChange={(v) => setMatrixField("taReward", v)}
+            disabled={isRunning}
+            hint="Sucker's payoff. A truth-seeker engaging with a sensationalist gets drowned out. Low values mean honest actors are punished."
+          />
 
           {/* Attention-seeker row */}
           <div className="text-xs font-mono text-phase-red text-right pr-2 whitespace-nowrap">
             Attention-seeker
           </div>
-          <div className="flex justify-center">
-            <PayoffCell
-              value={matrix.atReward}
-              onChange={(v) => setMatrixField("atReward", v)}
-              disabled={isRunning}
-            />
-          </div>
-          <div className="flex justify-center">
-            <PayoffCell
-              value={matrix.aaReward}
-              onChange={(v) => setMatrixField("aaReward", v)}
-              disabled={isRunning}
-            />
-          </div>
+          <MatrixCell
+            value={matrix.atReward}
+            onChange={(v) => setMatrixField("atReward", v)}
+            disabled={isRunning}
+            hint="Temptation to defect. Sensationalism against honest content grabs attention. High values create strong incentive to be outrageous."
+          />
+          <MatrixCell
+            value={matrix.aaReward}
+            onChange={(v) => setMatrixField("aaReward", v)}
+            disabled={isRunning}
+            hint="Mutual defection. When everyone posts outrage bait; nobody stands out. Low values reflect the race to the bottom."
+          />
         </div>
       </div>
 

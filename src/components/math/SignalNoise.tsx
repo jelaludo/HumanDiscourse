@@ -140,6 +140,20 @@ function BarChart({ metrics, hoveredId, onHover }: BarChartProps) {
     let root: d3.Selection<SVGGElement, unknown, null, undefined>;
     if (isFirstRender) {
       svg.selectAll('*').remove();
+
+      // Diagonal stripe pattern for "revelatory truth" phases (1-3)
+      const defs = svg.append('defs');
+      defs.append('pattern')
+        .attr('id', 'stripe-revelatory')
+        .attr('patternUnits', 'userSpaceOnUse')
+        .attr('width', 6)
+        .attr('height', 6)
+        .attr('patternTransform', 'rotate(45)')
+        .append('line')
+        .attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 6)
+        .attr('stroke', 'rgba(255,255,255,0.15)')
+        .attr('stroke-width', 2);
+
       root = svg
         .attr('width', dims.w)
         .attr('height', dims.h)
@@ -172,6 +186,9 @@ function BarChart({ metrics, hoveredId, onHover }: BarChartProps) {
 
       // Bars group
       root.append('g').attr('class', 'bars');
+
+      // Stripe overlay group for revelatory-truth phases
+      root.append('g').attr('class', 'stripes');
     } else {
       svg.attr('width', dims.w).attr('height', dims.h);
       root = svg
@@ -312,6 +329,36 @@ function BarChart({ metrics, hoveredId, onHover }: BarChartProps) {
       .attr('stroke-width', (d) => (hoveredId === d.id ? 1.5 : 0));
 
     barSel.exit().remove();
+
+    // ── Stripe overlays for revelatory-truth phases (1-3) ──
+    const revelatoryPhases = metrics.filter((m) => m.id <= 3);
+    const stripeSel = root
+      .select<SVGGElement>('g.stripes')
+      .selectAll<SVGRectElement, PhaseMetrics>('rect.stripe')
+      .data(revelatoryPhases, (d) => d.id);
+
+    stripeSel.enter()
+      .append('rect')
+      .attr('class', 'stripe')
+      .attr('x', (d) => xScale(String(d.id)) ?? 0)
+      .attr('width', xScale.bandwidth())
+      .attr('y', innerH)
+      .attr('height', 0)
+      .attr('rx', 3)
+      .attr('fill', 'url(#stripe-revelatory)')
+      .attr('pointer-events', 'none')
+      .transition().duration(500)
+      .attr('y', (d) => yScale(d.snRatio))
+      .attr('height', (d) => innerH - yScale(d.snRatio));
+
+    stripeSel
+      .attr('x', (d) => xScale(String(d.id)) ?? 0)
+      .attr('width', xScale.bandwidth())
+      .transition().duration(500)
+      .attr('y', (d) => yScale(d.snRatio))
+      .attr('height', (d) => innerH - yScale(d.snRatio));
+
+    stripeSel.exit().remove();
   }, [metrics, dims, hoveredId, onHover]);
 
   return (
@@ -840,6 +887,13 @@ export default function SignalNoise() {
           sit near peak entropy; the information environment is maximally confusing. High-structure
           platforms like scholastic systems or knowledge graphs push entropy toward zero by
           amplifying signal over noise.
+        </p>
+        <p
+          className="text-text-muted text-xs leading-relaxed mt-3 flex items-center gap-2"
+          style={{ fontFamily: SERIF_FONT }}
+        >
+          <svg width="20" height="12" className="flex-shrink-0"><rect width="20" height="12" rx="2" fill="#c9a84c" opacity="0.7" /><line x1="0" y1="0" x2="20" y2="12" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /><line x1="0" y1="6" x2="14" y2="12" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /><line x1="6" y1="0" x2="20" y2="6" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /></svg>
+          Striped bars (phases 1–3) indicate revelatory or dogmatic truth; high signal scores reflect canonical authority and internal consistency, not empirical verification.
         </p>
 
         {/* Formula strip */}
