@@ -34,7 +34,6 @@ const SPREAD_PALETTE: Record<TopologyType, { source: string; light: string; dark
 
 const GREYED_NODE = "#2a2924";
 const LINK_IDLE = "rgba(255,255,255,0.05)";
-const LINK_ACTIVE = "rgba(255,255,255,0.2)";
 const PADDING = 20;
 
 // ---------------------------------------------------------------------------

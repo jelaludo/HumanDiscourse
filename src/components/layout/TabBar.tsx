@@ -92,7 +92,7 @@ function BookIcon() {
 interface TabDef {
   id: TabId;
   label: string;
-  Icon: () => JSX.Element;
+  Icon: () => ReturnType<typeof ClockIcon>;
 }
 
 const TABS: TabDef[] = [

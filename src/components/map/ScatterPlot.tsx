@@ -8,7 +8,6 @@ import {
   Tooltip,
   ReferenceLine,
   Cell,
-  LabelList,
 } from 'recharts';
 import { PHASES } from '../../data/phases';
 import { scatterX, scatterY, scatterR } from '../../data/helpers';

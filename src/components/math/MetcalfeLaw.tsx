@@ -4,7 +4,6 @@ import * as d3 from 'd3';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const NODE_COLOR = '#7a8adf';
-const LINK_COLOR = 'rgba(255,255,255,0.07)';
 const CURVE_COLOR = '#7a8adf';
 const MAX_NODES = 30;
 const MIN_NODES = 2;
