@@ -24,6 +24,20 @@ interface GraphData {
 }
 
 // ---------------------------------------------------------------------------
+// Topology colors for spread: yellow, green, teal
+// ---------------------------------------------------------------------------
+
+const SPREAD_COLORS: Record<TopologyType, { source: string; reached: string; label: string }> = {
+  random:     { source: "#e8c842", reached: "#d4a030", label: "yellow" },   // shades of yellow
+  scalefree:  { source: "#5a8a6b", reached: "#3d6b4a", label: "green" },    // shades of green
+  smallworld: { source: "#4da6a6", reached: "#2d8080", label: "teal" },     // shades of teal
+};
+
+const GREYED_NODE = "#3a3832";
+const GREYED_NODE_STROKE = "rgba(255,255,255,0.08)";
+const PADDING = 20;
+
+// ---------------------------------------------------------------------------
 // Graph generators
 // ---------------------------------------------------------------------------
 
@@ -31,11 +45,8 @@ const NODE_COUNT = 40;
 
 function buildRandom(): GraphData {
   const nodes: NodeDatum[] = Array.from({ length: NODE_COUNT }, (_, i) => ({
-    id: i,
-    degree: 0,
-    spreadState: "none",
+    id: i, degree: 0, spreadState: "none",
   }));
-
   const links: LinkDatum[] = [];
   for (let i = 0; i < NODE_COUNT; i++) {
     for (let j = i + 1; j < NODE_COUNT; j++) {
@@ -46,34 +57,25 @@ function buildRandom(): GraphData {
       }
     }
   }
-
   return { nodes, links };
 }
 
 function buildScaleFree(): GraphData {
   const nodes: NodeDatum[] = Array.from({ length: NODE_COUNT }, (_, i) => ({
-    id: i,
-    degree: 0,
-    spreadState: "none",
+    id: i, degree: 0, spreadState: "none",
   }));
-
   const links: LinkDatum[] = [];
 
-  // Seed with 3 fully connected nodes
   links.push({ source: nodes[0], target: nodes[1] });
   links.push({ source: nodes[1], target: nodes[2] });
   links.push({ source: nodes[0], target: nodes[2] });
-  nodes[0].degree = 2;
-  nodes[1].degree = 2;
-  nodes[2].degree = 2;
+  nodes[0].degree = 2; nodes[1].degree = 2; nodes[2].degree = 2;
 
   for (let i = 3; i < NODE_COUNT; i++) {
     const existingNodes = nodes.slice(0, i);
     const totalDegree = existingNodes.reduce((s, n) => s + n.degree + 1, 0);
-
     const targets = new Set<number>();
     const m = Math.min(2, existingNodes.length);
-
     let attempts = 0;
     while (targets.size < m && attempts < 200) {
       attempts++;
@@ -86,34 +88,24 @@ function buildScaleFree(): GraphData {
         }
       }
     }
-
     for (const tid of targets) {
       links.push({ source: nodes[i], target: nodes[tid] });
       nodes[i].degree++;
       nodes[tid].degree++;
     }
   }
-
   return { nodes, links };
 }
 
 function buildSmallWorld(): GraphData {
   const nodes: NodeDatum[] = Array.from({ length: NODE_COUNT }, (_, i) => ({
-    id: i,
-    degree: 0,
-    spreadState: "none",
+    id: i, degree: 0, spreadState: "none",
   }));
-
-  const K = 4; // each node connects to K nearest neighbors (K/2 on each side)
+  const K = 4;
   const p = 0.3;
-
-  // Adjacency set to avoid duplicates
   const edgeSet = new Set<string>();
   const links: LinkDatum[] = [];
-
-  const edgeKey = (a: number, b: number) =>
-    a < b ? `${a}-${b}` : `${b}-${a}`;
-
+  const edgeKey = (a: number, b: number) => a < b ? `${a}-${b}` : `${b}-${a}`;
   const addEdge = (a: number, b: number) => {
     if (a === b) return;
     const key = edgeKey(a, b);
@@ -125,78 +117,54 @@ function buildSmallWorld(): GraphData {
     }
   };
 
-  // Ring lattice
   for (let i = 0; i < NODE_COUNT; i++) {
     for (let k = 1; k <= K / 2; k++) {
-      const j = (i + k) % NODE_COUNT;
-      addEdge(i, j);
+      addEdge(i, (i + k) % NODE_COUNT);
     }
   }
-
-  // Rewire
   for (let i = 0; i < NODE_COUNT; i++) {
     for (let k = 1; k <= K / 2; k++) {
       if (Math.random() < p) {
         const j = (i + k) % NODE_COUNT;
         const key = edgeKey(i, j);
         if (edgeSet.has(key)) {
-          // Remove original edge
           edgeSet.delete(key);
-          const idx = links.findIndex(
-            (l) => edgeKey(l.source.id, l.target.id) === key
-          );
-          if (idx !== -1) {
-            links.splice(idx, 1);
-            nodes[i].degree--;
-            nodes[j].degree--;
-          }
-          // Add rewired edge to random node
+          const idx = links.findIndex((l) => edgeKey(l.source.id, l.target.id) === key);
+          if (idx !== -1) { links.splice(idx, 1); nodes[i].degree--; nodes[j].degree--; }
           let newJ: number;
-          let loopCount = 0;
-          do {
-            newJ = Math.floor(Math.random() * NODE_COUNT);
-            loopCount++;
-          } while ((newJ === i || edgeSet.has(edgeKey(i, newJ))) && loopCount < 100);
-          if (loopCount < 100) {
-            addEdge(i, newJ);
-          }
+          let lc = 0;
+          do { newJ = Math.floor(Math.random() * NODE_COUNT); lc++; }
+          while ((newJ === i || edgeSet.has(edgeKey(i, newJ))) && lc < 100);
+          if (lc < 100) addEdge(i, newJ);
         }
       }
     }
   }
-
   return { nodes, links };
 }
 
 function buildGraph(type: TopologyType): GraphData {
   switch (type) {
-    case "random":
-      return buildRandom();
-    case "scalefree":
-      return buildScaleFree();
-    case "smallworld":
-      return buildSmallWorld();
+    case "random": return buildRandom();
+    case "scalefree": return buildScaleFree();
+    case "smallworld": return buildSmallWorld();
   }
 }
 
 // ---------------------------------------------------------------------------
-// Stats helpers
+// Stats
 // ---------------------------------------------------------------------------
 
 function computeStats(nodes: NodeDatum[], links: LinkDatum[]) {
   const n = nodes.length;
   const e = links.length;
   const avgDegree = n > 0 ? (2 * e) / n : 0;
-
-  // Approximate clustering coefficient
-  // For each node, count triangles among its neighbors
   const adj: Map<number, Set<number>> = new Map();
   for (const node of nodes) adj.set(node.id, new Set());
   for (const link of links) {
     adj.get(link.source.id)!.add(link.target.id);
     adj.get(link.target.id)!.add(link.source.id);
   }
-
   let clusterSum = 0;
   let clusterCount = 0;
   for (const node of nodes) {
@@ -212,64 +180,46 @@ function computeStats(nodes: NodeDatum[], links: LinkDatum[]) {
     clusterSum += (2 * triangles) / (k * (k - 1));
     clusterCount++;
   }
-
   const clustering = clusterCount > 0 ? clusterSum / clusterCount : 0;
-
   return { n, e, avgDegree, clustering };
 }
 
 // ---------------------------------------------------------------------------
-// BFS spread
+// BFS
 // ---------------------------------------------------------------------------
 
-function bfsLayers(
-  startId: number,
-  nodes: NodeDatum[],
-  links: LinkDatum[]
-): number[][] {
+function bfsLayers(startId: number, nodes: NodeDatum[], links: LinkDatum[]): number[][] {
   const adj: Map<number, number[]> = new Map();
   for (const node of nodes) adj.set(node.id, []);
   for (const link of links) {
     adj.get(link.source.id)!.push(link.target.id);
     adj.get(link.target.id)!.push(link.source.id);
   }
-
   const visited = new Set<number>([startId]);
   const layers: number[][] = [[startId]];
-
   while (true) {
     const current = layers[layers.length - 1];
     const next: number[] = [];
     for (const id of current) {
       for (const nb of adj.get(id) ?? []) {
-        if (!visited.has(nb)) {
-          visited.add(nb);
-          next.push(nb);
-        }
+        if (!visited.has(nb)) { visited.add(nb); next.push(nb); }
       }
     }
     if (next.length === 0) break;
     layers.push(next);
   }
-
   return layers;
 }
 
 // ---------------------------------------------------------------------------
-// Color helpers
+// Node visuals
 // ---------------------------------------------------------------------------
 
-function nodeColor(node: NodeDatum, maxDegree: number): string {
-  if (node.spreadState === "source") return "#e8c842";
-  if (node.spreadState === "reached") return "#5a8a6b";
-
-  const t = maxDegree > 0 ? node.degree / maxDegree : 0;
-  const low = { r: 0x6b, g: 0x9a, b: 0xb8 };
-  const high = { r: 0xc0, g: 0x5a, b: 0x5a };
-  const r = Math.round(low.r + t * (high.r - low.r));
-  const g = Math.round(low.g + t * (high.g - low.g));
-  const b = Math.round(low.b + t * (high.b - low.b));
-  return `rgb(${r},${g},${b})`;
+function nodeColor(node: NodeDatum, topology: TopologyType): string {
+  const colors = SPREAD_COLORS[topology];
+  if (node.spreadState === "source") return colors.source;
+  if (node.spreadState === "reached") return colors.reached;
+  return GREYED_NODE;
 }
 
 function nodeRadius(degree: number, maxDegree: number): number {
@@ -278,14 +228,14 @@ function nodeRadius(degree: number, maxDegree: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// Topology descriptions
+// Descriptions
 // ---------------------------------------------------------------------------
 
 const DESCRIPTIONS: Record<TopologyType, string> = {
   random:
     "Erdos-Renyi random graph: each possible edge exists with probability p=0.15. Connectivity is relatively uniform; no single node dominates influence.",
   scalefree:
-    "Barabasi-Albert scale-free graph: nodes attach preferentially to high-degree nodes, producing a power-law distribution. A few hub nodes concentrate enormous influence.",
+    "Barabasi-Albert scale-free graph: nodes attach preferentially to high-degree hubs, producing a power-law distribution. A few hub nodes concentrate enormous influence.",
   smallworld:
     "Watts-Strogatz small-world graph: a ring lattice with random rewiring (p=0.3). High local clustering coexists with short global path lengths; characteristic of academic and professional networks.",
 };
@@ -304,92 +254,80 @@ export default function NetworkTopology() {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const simulationRef = useRef<d3.Simulation<NodeDatum, LinkDatum> | null>(null);
-  const animationRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animationRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const autoplayDoneRef = useRef(false);
 
   const [topology, setTopology] = useState<TopologyType>("random");
   const [graphData, setGraphData] = useState<GraphData>(() => buildGraph("random"));
   const [spreading, setSpreading] = useState(false);
-  const [spreadDone, setSpreadDone] = useState(false);
 
   const stats = computeStats(graphData.nodes, graphData.links);
   const maxDegree = Math.max(...graphData.nodes.map((n) => n.degree), 1);
 
   // ------------------------------------------------------------------
-  // Switch topology
+  // Clear all pending timeouts
   // ------------------------------------------------------------------
-
-  const switchTopology = useCallback((t: TopologyType) => {
-    if (animationRef.current) {
-      clearTimeout(animationRef.current);
-      animationRef.current = null;
-    }
-    setSpreading(false);
-    setSpreadDone(false);
-    setTopology(t);
-    setGraphData(buildGraph(t));
+  const clearTimers = useCallback(() => {
+    for (const t of animationRef.current) clearTimeout(t);
+    animationRef.current = [];
   }, []);
 
   // ------------------------------------------------------------------
-  // Spread animation
+  // Start spread (can be called externally or by autoplay)
   // ------------------------------------------------------------------
-
-  const startSpread = useCallback(() => {
-    if (spreading) return;
-
-    // Reset spread state on all nodes first
-    setGraphData((prev) => {
-      const resetNodes = prev.nodes.map((n) => ({ ...n, spreadState: "none" as const }));
-      return { nodes: resetNodes, links: prev.links };
-    });
-
+  const startSpread = useCallback((data: GraphData, topo: TopologyType) => {
+    clearTimers();
     setSpreading(true);
-    setSpreadDone(false);
 
-    // Snapshot current nodes/links for BFS (after reset)
-    setGraphData((prev) => {
-      const nodes = prev.nodes.map((n) => ({ ...n, spreadState: "none" as const }));
-      const links = prev.links;
+    const { nodes, links } = data;
+    // Reset all nodes to none
+    const resetNodes = nodes.map((n) => ({ ...n, spreadState: "none" as const }));
 
-      const startId = nodes[Math.floor(Math.random() * nodes.length)].id;
-      const layers = bfsLayers(startId, nodes, links);
+    const startId = resetNodes[Math.floor(Math.random() * resetNodes.length)].id;
+    const layers = bfsLayers(startId, resetNodes, links);
 
-      // Schedule layer animations
-      layers.forEach((layer, layerIndex) => {
-        animationRef.current = setTimeout(() => {
-          setGraphData((cur) => {
-            const updatedNodes = cur.nodes.map((n) => {
-              if (layer.includes(n.id)) {
-                return {
-                  ...n,
-                  spreadState: layerIndex === 0 ? ("source" as const) : ("reached" as const),
-                };
-              }
-              return n;
-            });
-            return { nodes: updatedNodes, links: cur.links };
+    setGraphData({ nodes: resetNodes, links });
+
+    layers.forEach((layer, layerIndex) => {
+      const timer = setTimeout(() => {
+        setGraphData((cur) => {
+          const updatedNodes = cur.nodes.map((n) => {
+            if (layer.includes(n.id)) {
+              return { ...n, spreadState: layerIndex === 0 ? ("source" as const) : ("reached" as const) };
+            }
+            return n;
           });
+          return { nodes: updatedNodes, links: cur.links };
+        });
 
-          if (layerIndex === layers.length - 1) {
-            setSpreading(false);
-            setSpreadDone(true);
-          }
-        }, layerIndex * 300);
-      });
-
-      return { nodes, links };
+        if (layerIndex === layers.length - 1) {
+          setSpreading(false);
+        }
+      }, 800 + layerIndex * 400); // slight initial delay + 400ms per layer
+      animationRef.current.push(timer);
     });
-  }, [spreading]);
+  }, [clearTimers]);
+
+  // ------------------------------------------------------------------
+  // Switch topology
+  // ------------------------------------------------------------------
+  const switchTopology = useCallback((t: TopologyType) => {
+    clearTimers();
+    setSpreading(false);
+    autoplayDoneRef.current = false;
+    setTopology(t);
+    const newGraph = buildGraph(t);
+    setGraphData(newGraph);
+  }, [clearTimers]);
 
   // ------------------------------------------------------------------
   // D3 rendering
   // ------------------------------------------------------------------
-
   useEffect(() => {
     const svgEl = svgRef.current;
     const containerEl = containerRef.current;
     if (!svgEl || !containerEl) return;
 
-    // Stop old simulation
     if (simulationRef.current) {
       simulationRef.current.stop();
       simulationRef.current = null;
@@ -403,100 +341,108 @@ export default function NetworkTopology() {
 
     const { nodes, links } = graphData;
 
-    // Position nodes randomly within bounds initially
+    // Spread nodes across the full area initially
     for (const node of nodes) {
       if (node.x === undefined) {
-        node.x = width / 2 + (Math.random() - 0.5) * width * 0.6;
-        node.y = height / 2 + (Math.random() - 0.5) * height * 0.6;
+        const angle = (node.id / NODE_COUNT) * 2 * Math.PI;
+        const r = Math.min(width, height) * 0.38;
+        node.x = width / 2 + Math.cos(angle) * r * (0.6 + Math.random() * 0.4);
+        node.y = height / 2 + Math.sin(angle) * r * (0.6 + Math.random() * 0.4);
       }
     }
 
     const linkGroup = svg.append("g").attr("class", "links");
     const nodeGroup = svg.append("g").attr("class", "nodes");
 
-    const linkSel = linkGroup
+    linkGroup
       .selectAll<SVGLineElement, LinkDatum>("line")
       .data(links)
       .join("line")
-      .attr("stroke", "rgba(255,255,255,0.08)")
-      .attr("stroke-width", 1);
+      .attr("stroke", "rgba(255,255,255,0.06)")
+      .attr("stroke-width", 0.5);
 
-    const nodeSel = nodeGroup
+    nodeGroup
       .selectAll<SVGCircleElement, NodeDatum>("circle")
       .data(nodes, (d) => d.id)
       .join("circle")
       .attr("r", (d) => nodeRadius(d.degree, maxDegree))
-      .attr("fill", (d) => nodeColor(d, maxDegree))
-      .attr("stroke", "rgba(255,255,255,0.15)")
+      .attr("fill", (d) => nodeColor(d, topology))
+      .attr("stroke", GREYED_NODE_STROKE)
       .attr("stroke-width", 0.5)
       .call(
-        d3
-          .drag<SVGCircleElement, NodeDatum>()
+        d3.drag<SVGCircleElement, NodeDatum>()
           .on("start", (event, d) => {
             if (!event.active) simulationRef.current?.alphaTarget(0.3).restart();
-            d.fx = d.x;
-            d.fy = d.y;
+            d.fx = d.x; d.fy = d.y;
           })
-          .on("drag", (event, d) => {
-            d.fx = event.x;
-            d.fy = event.y;
-          })
+          .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
           .on("end", (event, d) => {
             if (!event.active) simulationRef.current?.alphaTarget(0);
-            d.fx = null;
-            d.fy = null;
+            d.fx = null; d.fy = null;
           })
       );
 
+    // Use stronger charge to fill space, with bounding box clamping
     const simulation = d3
       .forceSimulation<NodeDatum>(nodes)
       .force("center", d3.forceCenter(width / 2, height / 2))
-      .force("charge", d3.forceManyBody<NodeDatum>().strength(-80))
-      .force(
-        "link",
-        d3
-          .forceLink<NodeDatum, LinkDatum>(links)
-          .id((d) => d.id)
-          .distance(40)
-      )
+      .force("charge", d3.forceManyBody<NodeDatum>().strength(-120))
+      .force("link", d3.forceLink<NodeDatum, LinkDatum>(links).id((d) => d.id).distance(30).strength(0.4))
       .force("collide", d3.forceCollide<NodeDatum>((d) => nodeRadius(d.degree, maxDegree) + 2))
+      .force("x", d3.forceX<NodeDatum>(width / 2).strength(0.03))
+      .force("y", d3.forceY<NodeDatum>(height / 2).strength(0.03))
       .on("tick", () => {
-        linkSel
+        // Clamp to bounds
+        for (const n of nodes) {
+          const r = nodeRadius(n.degree, maxDegree);
+          n.x = Math.max(PADDING + r, Math.min(width - PADDING - r, n.x ?? width / 2));
+          n.y = Math.max(PADDING + r, Math.min(height - PADDING - r, n.y ?? height / 2));
+        }
+
+        svg.select<SVGGElement>("g.links").selectAll<SVGLineElement, LinkDatum>("line")
           .attr("x1", (d) => (d.source as NodeDatum).x ?? 0)
           .attr("y1", (d) => (d.source as NodeDatum).y ?? 0)
           .attr("x2", (d) => (d.target as NodeDatum).x ?? 0)
           .attr("y2", (d) => (d.target as NodeDatum).y ?? 0);
 
-        nodeSel
+        svg.select<SVGGElement>("g.nodes").selectAll<SVGCircleElement, NodeDatum>("circle")
           .attr("cx", (d) => d.x ?? 0)
           .attr("cy", (d) => d.y ?? 0);
       });
 
     simulationRef.current = simulation;
 
-    return () => {
-      simulation.stop();
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Autoplay: start spread after simulation settles
+    if (!autoplayDoneRef.current) {
+      autoplayDoneRef.current = true;
+      const autoTimer = setTimeout(() => {
+        startSpread(graphData, topology);
+      }, 1500);
+      animationRef.current.push(autoTimer);
+    }
+
+    return () => { simulation.stop(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topology, graphData.nodes.length]);
 
-  // Update node colors when spread state changes (without restarting simulation)
+  // Update node colors when spread state changes
   useEffect(() => {
     if (!svgRef.current) return;
-    const svg = d3.select(svgRef.current);
-    svg
+    d3.select(svgRef.current)
       .selectAll<SVGCircleElement, NodeDatum>("circle")
       .data(graphData.nodes, (d) => d.id)
-      .attr("fill", (d) => nodeColor(d, maxDegree));
-  }, [graphData.nodes, maxDegree]);
+      .transition()
+      .duration(300)
+      .attr("fill", (d) => nodeColor(d, topology));
+  }, [graphData.nodes, maxDegree, topology]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       simulationRef.current?.stop();
-      if (animationRef.current) clearTimeout(animationRef.current);
+      clearTimers();
     };
-  }, []);
+  }, [clearTimers]);
 
   return (
     <div className="bg-bg-surface border border-border-subtle rounded-xl overflow-hidden">
@@ -506,7 +452,7 @@ export default function NetworkTopology() {
           Network Topology Explorer
         </h2>
         <p className="text-text-secondary text-sm">
-          Toggle between topology types and observe how information spreads differently in each.
+          Watch how information spreads differently through each network structure.
         </p>
       </div>
 
@@ -527,36 +473,24 @@ export default function NetworkTopology() {
               {TOPOLOGY_LABELS[t]}
             </button>
           ))}
-        </div>
 
-        {/* SVG graph */}
-        <div ref={containerRef} className="w-full rounded-lg overflow-hidden bg-bg-primary border border-border-subtle">
-          <svg
-            ref={svgRef}
-            className="w-full block"
-            style={{ aspectRatio: "4/3" }}
-          />
-        </div>
-
-        {/* Spread button */}
-        <div className="flex items-center gap-3">
           <button
-            onClick={startSpread}
+            onClick={() => startSpread(graphData, topology)}
             disabled={spreading}
             className={[
-              "px-5 py-2 rounded-lg text-sm font-mono border transition-colors duration-150",
+              "ml-auto px-4 py-1.5 rounded-full text-sm font-mono border transition-colors duration-150",
               spreading
                 ? "opacity-50 cursor-not-allowed border-border-subtle text-text-muted"
                 : "border-border-default text-text-primary hover:bg-bg-elevated",
             ].join(" ")}
           >
-            {spreading ? "Spreading..." : "Spread Info"}
+            {spreading ? "Spreading..." : "↻ Replay Spread"}
           </button>
-          {spreadDone && !spreading && (
-            <span className="text-xs font-mono text-text-muted">
-              Spread complete. Switch topology or click again to reset.
-            </span>
-          )}
+        </div>
+
+        {/* SVG graph */}
+        <div ref={containerRef} className="w-full rounded-lg overflow-hidden bg-bg-primary border border-border-subtle">
+          <svg ref={svgRef} className="w-full block" style={{ aspectRatio: "4/3" }} />
         </div>
 
         {/* Stats panel */}
@@ -567,13 +501,8 @@ export default function NetworkTopology() {
             { label: "Avg Degree", value: stats.avgDegree.toFixed(2) },
             { label: "Clustering", value: stats.clustering.toFixed(3) },
           ].map(({ label, value }) => (
-            <div
-              key={label}
-              className="bg-bg-elevated border border-border-subtle rounded-lg p-3 flex flex-col gap-1"
-            >
-              <span className="text-text-muted text-xs font-mono uppercase tracking-wide">
-                {label}
-              </span>
+            <div key={label} className="bg-bg-elevated border border-border-subtle rounded-lg p-3 flex flex-col gap-1">
+              <span className="text-text-muted text-xs font-mono uppercase tracking-wide">{label}</span>
               <span className="text-text-primary text-lg font-mono">{value}</span>
             </div>
           ))}

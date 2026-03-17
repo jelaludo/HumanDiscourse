@@ -4,12 +4,13 @@ import * as d3 from 'd3';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const NODE_COLOR = '#7a8adf';
-const LINK_COLOR = 'rgba(255,255,255,0.10)';
+const LINK_COLOR = 'rgba(255,255,255,0.07)';
 const CURVE_COLOR = '#7a8adf';
 const MAX_NODES = 30;
 const MIN_NODES = 2;
 const DEFAULT_NODES = 5;
-const NODE_RADIUS = 8;
+const NODE_RADIUS = 7;
+const PADDING = 20;
 
 const MONO_FONT = "'JetBrains Mono', 'Fira Code', monospace";
 
@@ -73,24 +74,26 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
   // Bootstrap simulation once
   useEffect(() => {
     const svg = d3.select(svgRef.current);
-
     svg.append('g').attr('class', 'links');
     svg.append('g').attr('class', 'nodes');
 
     const sim = d3
       .forceSimulation<SimNode>()
-      .force('charge', d3.forceManyBody<SimNode>().strength(-120))
+      .force('charge', d3.forceManyBody<SimNode>().strength(-30))
       .force('center', d3.forceCenter(dims.w / 2, dims.h / 2))
       .force(
         'link',
-        d3
-          .forceLink<SimNode, SimLink>()
-          .id((d) => d.id)
-          .distance(60)
-          .strength(0.3),
+        d3.forceLink<SimNode, SimLink>().id((d) => d.id).distance(20).strength(0.05),
       )
-      .force('collision', d3.forceCollide<SimNode>(NODE_RADIUS + 4))
+      .force('collision', d3.forceCollide<SimNode>(NODE_RADIUS + 2))
       .on('tick', () => {
+        // Clamp nodes to stay within bounds
+        const nodes = nodesRef.current;
+        for (const n of nodes) {
+          n.x = Math.max(PADDING, Math.min(dims.w - PADDING, n.x ?? dims.w / 2));
+          n.y = Math.max(PADDING, Math.min(dims.h - PADDING, n.y ?? dims.h / 2));
+        }
+
         svg
           .select<SVGGElement>('g.links')
           .selectAll<SVGLineElement, SimLink>('line')
@@ -115,7 +118,7 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update center force when dims change
+  // Update center force + boundary clamping when dims change
   useEffect(() => {
     const sim = simulationRef.current;
     if (!sim) return;
@@ -129,20 +132,20 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
     if (!sim) return;
     const svg = d3.select(svgRef.current);
 
-    // Reconcile node list: keep existing nodes, add/remove as needed
     const currentIds = new Set(nodesRef.current.map((n) => n.id));
     const nextIds = new Set(Array.from({ length: nodeCount }, (_, i) => i));
 
-    // Remove nodes no longer needed
     nodesRef.current = nodesRef.current.filter((n) => nextIds.has(n.id));
 
-    // Add new nodes (place near center with slight jitter)
+    // Spread new nodes across the full canvas area
     for (let id = 0; id < nodeCount; id++) {
       if (!currentIds.has(id)) {
+        const angle = (id / nodeCount) * 2 * Math.PI;
+        const r = Math.min(dims.w, dims.h) * 0.35;
         nodesRef.current.push({
           id,
-          x: dims.w / 2 + (Math.random() - 0.5) * 40,
-          y: dims.h / 2 + (Math.random() - 0.5) * 40,
+          x: dims.w / 2 + Math.cos(angle) * r * (0.5 + Math.random() * 0.5),
+          y: dims.h / 2 + Math.sin(angle) * r * (0.5 + Math.random() * 0.5),
         });
       }
     }
@@ -150,10 +153,15 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
     const nodes = nodesRef.current;
     const links = buildLinks(nodes);
 
-    // Update link force
-    (sim.force('link') as d3.ForceLink<SimNode, SimLink>).links(links);
+    // Adjust forces based on node count to fill the space
+    const chargeStrength = nodeCount <= 5 ? -200 : nodeCount <= 15 ? -80 : -30;
+    (sim.force('charge') as d3.ForceManyBody<SimNode>).strength(chargeStrength);
 
-    // ── Links ──
+    const linkDist = nodeCount <= 5 ? 80 : nodeCount <= 15 ? 40 : 15;
+    const linkForce = sim.force('link') as d3.ForceLink<SimNode, SimLink>;
+    linkForce.links(links).distance(linkDist).strength(0.03);
+
+    // Links
     const linkSel = svg
       .select<SVGGElement>('g.links')
       .selectAll<SVGLineElement, SimLink>('line')
@@ -161,17 +169,23 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
 
     linkSel.exit().transition().duration(200).style('opacity', 0).remove();
 
+    // Scale link opacity by node count so dense graphs are readable
+    const linkOpacity = nodeCount <= 8 ? 0.15 : nodeCount <= 15 ? 0.08 : 0.03;
+
     linkSel
       .enter()
       .append('line')
       .style('opacity', 0)
-      .attr('stroke', LINK_COLOR)
-      .attr('stroke-width', 1)
+      .attr('stroke', 'rgba(255,255,255,1)')
+      .attr('stroke-width', 0.5)
       .transition()
       .duration(300)
-      .style('opacity', 1);
+      .style('opacity', linkOpacity);
 
-    // ── Nodes ──
+    // Update existing link opacity too
+    linkSel.transition().duration(300).style('opacity', linkOpacity);
+
+    // Nodes
     const nodeSel = svg
       .select<SVGGElement>('g.nodes')
       .selectAll<SVGCircleElement, SimNode>('circle')
@@ -195,7 +209,7 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
       .attr('r', NODE_RADIUS);
 
     sim.nodes(nodes);
-    sim.alpha(0.5).restart();
+    sim.alpha(0.8).restart();
   }, [nodeCount, dims]);
 
   return (
@@ -204,7 +218,7 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
         ref={svgRef}
         width={dims.w}
         height={dims.h}
-        style={{ display: 'block', overflow: 'visible' }}
+        style={{ display: 'block' }}
       />
     </div>
   );
@@ -253,11 +267,7 @@ function ValueCurve({ nodeCount }: { nodeCount: number }) {
     g.append('g')
       .attr('class', 'grid')
       .call(
-        d3
-          .axisLeft(yScale)
-          .ticks(4)
-          .tickSize(-innerW)
-          .tickFormat(() => ''),
+        d3.axisLeft(yScale).ticks(4).tickSize(-innerW).tickFormat(() => ''),
       )
       .selectAll('line')
       .attr('stroke', 'rgba(255,255,255,0.06)')
@@ -270,15 +280,10 @@ function ValueCurve({ nodeCount }: { nodeCount: number }) {
       .call(d3.axisBottom(xScale).ticks(6).tickFormat(d3.format('d')))
       .call((axis) => {
         axis.select('.domain').attr('stroke', 'rgba(255,255,255,0.15)');
-        axis
-          .selectAll('text')
-          .attr('fill', '#6b6760')
-          .attr('font-family', MONO_FONT)
-          .attr('font-size', 10);
+        axis.selectAll('text').attr('fill', '#6b6760').attr('font-family', MONO_FONT).attr('font-size', 10);
         axis.selectAll('line').attr('stroke', 'rgba(255,255,255,0.15)');
       });
 
-    // X axis label
     g.append('text')
       .attr('x', innerW / 2)
       .attr('y', innerH + 32)
@@ -293,11 +298,7 @@ function ValueCurve({ nodeCount }: { nodeCount: number }) {
       .call(d3.axisLeft(yScale).ticks(4).tickFormat(d3.format('d')))
       .call((axis) => {
         axis.select('.domain').attr('stroke', 'rgba(255,255,255,0.15)');
-        axis
-          .selectAll('text')
-          .attr('fill', '#6b6760')
-          .attr('font-family', MONO_FONT)
-          .attr('font-size', 10);
+        axis.selectAll('text').attr('fill', '#6b6760').attr('font-family', MONO_FONT).attr('font-size', 10);
         axis.selectAll('line').attr('stroke', 'rgba(255,255,255,0.15)');
       });
 
@@ -310,7 +311,6 @@ function ValueCurve({ nodeCount }: { nodeCount: number }) {
       .y((d) => yScale(d.c))
       .curve(d3.curveCatmullRom);
 
-    // Area fill under curve
     const areaGen = d3
       .area<{ n: number; c: number }>()
       .x((d) => xScale(d.n))
@@ -318,64 +318,22 @@ function ValueCurve({ nodeCount }: { nodeCount: number }) {
       .y1((d) => yScale(d.c))
       .curve(d3.curveCatmullRom);
 
-    g.append('path')
-      .datum(curveData)
-      .attr('fill', CURVE_COLOR)
-      .attr('fill-opacity', 0.06)
-      .attr('d', areaGen);
-
-    g.append('path')
-      .datum(curveData)
-      .attr('fill', 'none')
-      .attr('stroke', CURVE_COLOR)
-      .attr('stroke-width', 2)
-      .attr('d', lineGen);
+    g.append('path').datum(curveData).attr('fill', CURVE_COLOR).attr('fill-opacity', 0.06).attr('d', areaGen);
+    g.append('path').datum(curveData).attr('fill', 'none').attr('stroke', CURVE_COLOR).attr('stroke-width', 2).attr('d', lineGen);
 
     // Platform markers
     PLATFORM_MARKERS.forEach(({ label, n }) => {
       const cx = xScale(n);
       const cy = yScale(connections(n));
-
-      g.append('line')
-        .attr('x1', cx)
-        .attr('y1', cy - 4)
-        .attr('x2', cx)
-        .attr('y2', innerH)
-        .attr('stroke', 'rgba(255,255,255,0.12)')
-        .attr('stroke-dasharray', '3,3');
-
-      g.append('text')
-        .attr('x', cx)
-        .attr('y', cy - 8)
-        .attr('text-anchor', n > 20 ? 'end' : n > 8 ? 'middle' : 'start')
-        .attr('fill', '#6b6760')
-        .attr('font-family', MONO_FONT)
-        .attr('font-size', 9)
-        .text(label);
+      g.append('line').attr('x1', cx).attr('y1', cy - 4).attr('x2', cx).attr('y2', innerH).attr('stroke', 'rgba(255,255,255,0.12)').attr('stroke-dasharray', '3,3');
+      g.append('text').attr('x', cx).attr('y', cy - 8).attr('text-anchor', n > 20 ? 'end' : n > 8 ? 'middle' : 'start').attr('fill', '#6b6760').attr('font-family', MONO_FONT).attr('font-size', 9).text(label);
     });
 
     // Current position dot
     const cx = xScale(nodeCount);
     const cy = yScale(connections(nodeCount));
-
-    g.append('circle')
-      .attr('cx', cx)
-      .attr('cy', cy)
-      .attr('r', 5)
-      .attr('fill', CURVE_COLOR)
-      .attr('stroke', '#fff')
-      .attr('stroke-width', 1.5)
-      .attr('stroke-opacity', 0.6);
-
-    // Current position label
-    g.append('text')
-      .attr('x', cx + 8)
-      .attr('y', cy - 6)
-      .attr('fill', CURVE_COLOR)
-      .attr('font-family', MONO_FONT)
-      .attr('font-size', 10)
-      .attr('font-weight', '600')
-      .text(`${connections(nodeCount)}`);
+    g.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 5).attr('fill', CURVE_COLOR).attr('stroke', '#fff').attr('stroke-width', 1.5).attr('stroke-opacity', 0.6);
+    g.append('text').attr('x', cx + 8).attr('y', cy - 6).attr('fill', CURVE_COLOR).attr('font-family', MONO_FONT).attr('font-size', 10).attr('font-weight', '600').text(`${connections(nodeCount)}`);
   }, [nodeCount, dims]);
 
   return (
@@ -403,25 +361,23 @@ export default function MetcalfeLaw() {
         {/* Network diagram */}
         <div
           className="flex-1 bg-bg-surface border border-border-subtle rounded-xl overflow-hidden"
-          style={{ minHeight: 320 }}
+          style={{ minHeight: 360 }}
         >
-          <div className="px-4 pt-4 pb-2 flex items-center justify-between">
+          <div className="px-4 pt-3 pb-1 flex items-center justify-between">
             <span className="text-xs font-mono text-text-muted uppercase tracking-widest">
               Network Graph
             </span>
             <span className="text-xs font-mono text-text-secondary">
-              Complete graph K<sub>{nodeCount}</sub>
+              K<sub>{nodeCount}</sub> · {connCount} links
             </span>
           </div>
-          <div style={{ height: 300 }}>
+          <div style={{ height: 340 }}>
             <NetworkDiagram nodeCount={nodeCount} />
           </div>
         </div>
 
         {/* Value curve */}
-        <div
-          className="lg:w-72 xl:w-80 bg-bg-surface border border-border-subtle rounded-xl overflow-hidden"
-        >
+        <div className="lg:w-72 xl:w-80 bg-bg-surface border border-border-subtle rounded-xl overflow-hidden">
           <div className="px-4 pt-4 pb-2">
             <span className="text-xs font-mono text-text-muted uppercase tracking-widest">
               Value Curve
@@ -454,12 +410,7 @@ export default function MetcalfeLaw() {
           value={nodeCount}
           onChange={handleSlider}
           className="w-full accent-phase-violet"
-          style={{
-            // Minimal cross-browser track styling; accent-color handles thumb
-            appearance: 'auto',
-            height: '4px',
-            cursor: 'pointer',
-          }}
+          style={{ appearance: 'auto', height: '4px', cursor: 'pointer' }}
         />
 
         <div className="flex justify-between mt-1">
@@ -476,8 +427,6 @@ export default function MetcalfeLaw() {
           explains why platforms become powerful; and why leaving them is costly. Each new
           participant creates connections with every existing member.
         </p>
-
-        {/* Formula display */}
         <div className="mt-4 flex flex-wrap gap-3 items-center">
           <div className="bg-bg-surface border border-border-subtle rounded-lg px-4 py-2 font-mono text-sm text-text-primary">
             V ∝ n(n−1)/2
