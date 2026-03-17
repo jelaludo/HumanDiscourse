@@ -1,0 +1,33 @@
+import { Suspense, lazy } from "react";
+import { useAppState } from "../../state/useAppState";
+
+// Lazy-load each tab so the bundle splits per-tab.
+const TimelineTab     = lazy(() => import("../tabs/TimelineTab"));
+const MapTab          = lazy(() => import("../tabs/MapTab"));
+const ValleyTab       = lazy(() => import("../tabs/ValleyTab"));
+const MathTab         = lazy(() => import("../tabs/MathTab"));
+const AlternativesTab = lazy(() => import("../tabs/AlternativesTab"));
+const GlossaryTab     = lazy(() => import("../tabs/GlossaryTab"));
+
+function TabFallback() {
+  return (
+    <div className="p-4 text-text-muted font-mono text-sm animate-pulse">
+      Loading...
+    </div>
+  );
+}
+
+export default function TabRouter() {
+  const { state } = useAppState();
+
+  return (
+    <Suspense fallback={<TabFallback />}>
+      {state.activeTab === "timeline"     && <TimelineTab />}
+      {state.activeTab === "map"          && <MapTab />}
+      {state.activeTab === "valley"       && <ValleyTab />}
+      {state.activeTab === "math"         && <MathTab />}
+      {state.activeTab === "alternatives" && <AlternativesTab />}
+      {state.activeTab === "glossary"     && <GlossaryTab />}
+    </Suspense>
+  );
+}
