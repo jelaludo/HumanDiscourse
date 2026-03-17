@@ -2,8 +2,8 @@ import { Suspense, lazy } from "react";
 import { useAppState } from "../../state/useAppState";
 
 // Lazy-load each tab so the bundle splits per-tab.
-const TimelineTab     = lazy(() => import("../tabs/TimelineTab"));
-const MapTab          = lazy(() => import("../tabs/MapTab"));
+const TimelineTab     = lazy(() => import("../timeline/TimelineTab"));
+const MapTab          = lazy(() => import("../map/PlatformMapTab"));
 const ValleyTab       = lazy(() => import("../tabs/ValleyTab"));
 const MathTab         = lazy(() => import("../tabs/MathTab"));
 const AlternativesTab = lazy(() => import("../tabs/AlternativesTab"));
