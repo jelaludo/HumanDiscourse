@@ -153,13 +153,18 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
     const nodes = nodesRef.current;
     const links = buildLinks(nodes);
 
-    // Adjust forces based on node count to fill the space
-    const chargeStrength = nodeCount <= 5 ? -200 : nodeCount <= 15 ? -80 : -30;
+    // Continuous force scaling: more nodes → weaker charge but use radial force to fill space
+    const t = (nodeCount - MIN_NODES) / (MAX_NODES - MIN_NODES); // 0..1
+    const chargeStrength = -250 + t * 220; // -250 at 2 nodes → -30 at 30 nodes
     (sim.force('charge') as d3.ForceManyBody<SimNode>).strength(chargeStrength);
 
-    const linkDist = nodeCount <= 5 ? 80 : nodeCount <= 15 ? 40 : 15;
+    const linkDist = 90 - t * 75; // 90 at 2 → 15 at 30
     const linkForce = sim.force('link') as d3.ForceLink<SimNode, SimLink>;
-    linkForce.links(links).distance(linkDist).strength(0.03);
+    linkForce.links(links).distance(linkDist).strength(0.02);
+
+    // Add radial force to push nodes outward and fill the frame
+    const spreadRadius = Math.min(dims.w, dims.h) * (0.3 + t * 0.1); // grows slightly with more nodes
+    sim.force('radial', d3.forceRadial<SimNode>(spreadRadius, dims.w / 2, dims.h / 2).strength(0.05 + t * 0.08));
 
     // Links
     const linkSel = svg
@@ -169,8 +174,8 @@ function NetworkDiagram({ nodeCount }: { nodeCount: number }) {
 
     linkSel.exit().transition().duration(200).style('opacity', 0).remove();
 
-    // Scale link opacity by node count so dense graphs are readable
-    const linkOpacity = nodeCount <= 8 ? 0.15 : nodeCount <= 15 ? 0.08 : 0.03;
+    // Continuous link opacity: denser → more transparent
+    const linkOpacity = 0.18 - t * 0.155; // 0.18 at 2 → 0.025 at 30
 
     linkSel
       .enter()
