@@ -38,9 +38,9 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "altfacts",
     label: "alternate facts",
-    nx: -0.15,
-    ny: 0.92,
-    isHarmful: true,
+    nx: -0.24,
+    ny: 0.60,
+    isHarmful: false,
     isNew: false,
     modes: [
       { tag: "Propaganda term", text: "Orwellian rebranding of lies as a competing epistemic framework. The framing asserts two contradictory factual accounts can simultaneously be valid. Coined 2017." },
@@ -50,8 +50,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "charass",
     label: "character assassination",
-    nx: -0.50,
-    ny: 0.88,
+    nx: -0.82,
+    ny: 0.92,
     isHarmful: true,
     isNew: false,
     modes: [
@@ -62,8 +62,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "coverup",
     label: "cover-up",
-    nx: -0.42,
-    ny: 0.80,
+    nx: -0.66,
+    ny: 0.90,
     isHarmful: true,
     isNew: false,
     modes: [
@@ -74,8 +74,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "propaganda",
     label: "propaganda",
-    nx: -0.64,
-    ny: 0.72,
+    nx: -0.86,
+    ny: 0.78,
     isHarmful: true,
     isNew: false,
     modes: [
@@ -98,8 +98,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "meritless",
     label: "meritless lawsuits",
-    nx: -0.24,
-    ny: 0.74,
+    nx: -0.38,
+    ny: 0.84,
     isHarmful: true,
     isNew: false,
     modes: [
@@ -110,8 +110,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "defamation",
     label: "defamation",
-    nx: -0.44,
-    ny: 0.65,
+    nx: -0.58,
+    ny: 0.76,
     isHarmful: true,
     isNew: false,
     modes: [
@@ -129,6 +129,30 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
     modes: [
       { tag: "Truth with designed harm", text: "Exposing institutional wrongdoing; harms the institution and its powerful members. By design. Outside the arc because it inflicts real harm on people who usually deserve it." },
       { tag: "Weaponized", text: "Selective leaks timed for political damage rather than public interest. Same mechanism, different motive." },
+    ],
+  },
+  {
+    id: "kanttruth",
+    label: "Kantian truth-telling",
+    nx: 0.50,
+    ny: 0.84,
+    isHarmful: true,
+    isNew: true,
+    modes: [
+      { tag: "Kant's extreme", text: "Revealing the hiding place of an innocent to someone who means them harm. Truthful, intentional, devastating. The moral duty to truth becomes the instrument of destruction." },
+      { tag: "Philosophical tension", text: "Kant argued you must not lie even to a murderer. Most ethicists reject this; but the case illuminates where truth-as-duty breaks." },
+    ],
+  },
+  {
+    id: "crueltruth",
+    label: "weaponized truth",
+    nx: 0.28,
+    ny: 0.76,
+    isHarmful: true,
+    isNew: true,
+    modes: [
+      { tag: "Truth as weapon", text: "Telling the bride at the altar that her husband is cheating. The information is true; the timing is chosen to maximize damage. Truth deployed for cruelty, not for justice." },
+      { tag: "Motive test", text: "The distinction between whistleblowing and cruelty is often just motive. Same act, different intent, completely different moral status." },
     ],
   },
 
@@ -209,7 +233,7 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
     id: "omission",
     label: "omission",
     nx: -0.06,
-    ny: 0.28,
+    ny: 0.34,
     isHarmful: false,
     isNew: false,
     modes: [
@@ -308,8 +332,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "conspiracy",
     label: "conspiracy theories",
-    nx: -0.56,
-    ny: -0.22,
+    nx: -0.64,
+    ny: -0.30,
     isHarmful: false,
     isNew: false,
     modes: [
@@ -333,8 +357,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "incorrecthunch",
     label: "incorrect hunch",
-    nx: -0.28,
-    ny: -0.57,
+    nx: -0.18,
+    ny: -0.54,
     isHarmful: false,
     isNew: false,
     modes: [
@@ -357,8 +381,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "biases",
     label: "biases",
-    nx: -0.30,
-    ny: -0.76,
+    nx: -0.18,
+    ny: -0.72,
     isHarmful: false,
     isNew: false,
     modes: [
@@ -369,8 +393,8 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
   {
     id: "confabulation",
     label: "confabulation",
-    nx: -0.28,
-    ny: -0.85,
+    nx: -0.38,
+    ny: -0.82,
     isHarmful: false,
     isNew: true,
     modes: [
@@ -388,6 +412,68 @@ export const EPISTEMIC_ACTS: EpistemicAct[] = [
     modes: [
       { tag: "False outlier", text: "A data point that looks wrong because the model is wrong, not the data." },
       { tag: "Noise", text: "Or it's just noise. Distinguishing them is the actual work." },
+    ],
+  },
+
+  // OUTSIDE ARC (bottom) — unintentional false, harmful
+  {
+    id: "covidpanic",
+    label: "covid panic",
+    nx: -0.44,
+    ny: -0.90,
+    isHarmful: true,
+    isNew: true,
+    modes: [
+      { tag: "Sincere catastrophism", text: "Real mortality (millions dead) with radically heterogeneous risk; comorbidity and age drove nearly all severe outcomes. That heterogeneous risk was presented as universal existential threat. Early radical uncertainty was real; its persistence long after data arrived was not." },
+      { tag: "Moral dimension", text: "Questioning severity became socially impermissible even as IFR estimates stabilized at 2–5x a bad flu season, not orders of magnitude worse. The panic became a loyalty test, not an empirical claim; dissent was reframed as negligence." },
+    ],
+  },
+  {
+    id: "religiousharm",
+    label: "religious harm practices",
+    nx: -0.72,
+    ny: -0.66,
+    isHarmful: true,
+    isNew: true,
+    modes: [
+      { tag: "Sincere belief, real damage", text: "FGM, child marriage, denying girls education, faith healing over medicine. Practiced by people who genuinely believe they are doing right." },
+      { tag: "Cultural defense", text: "The sincerity of belief does not reduce the measurable harm. The gap between intent and impact is the entire problem." },
+    ],
+  },
+  {
+    id: "superstition",
+    label: "superstition with consequences",
+    nx: -0.56,
+    ny: -0.82,
+    isHarmful: true,
+    isNew: true,
+    modes: [
+      { tag: "Belief as harm vector", text: "Refusing blood transfusions, faith healing instead of medicine, ritual practices causing physical injury. The belief is sincere; the consequences are measurable." },
+      { tag: "Institutional protection", text: "Religious and cultural exemptions legally shield harmful practices from intervention. The harm is sanctioned." },
+    ],
+  },
+  {
+    id: "nocebo",
+    label: "nocebo effect",
+    nx: -0.22,
+    ny: -0.94,
+    isHarmful: true,
+    isNew: true,
+    modes: [
+      { tag: "Proven mechanism", text: "Expecting harm produces real physiological harm. The false belief directly causes the negative outcome it predicts. Clinically documented." },
+      { tag: "Information as pathogen", text: "Side effect warnings increase side effect reporting. The information itself becomes the vector of damage." },
+    ],
+  },
+  {
+    id: "usefulmyth",
+    label: "useful myth",
+    nx: -0.78,
+    ny: -0.58,
+    isHarmful: true,
+    isNew: true,
+    modes: [
+      { tag: "Wrong but sticky", text: "Boiling frog, tulip mania's exaggerated scale, 'Einstein failed math,' '10% of your brain.' The parable is useful; the fact is wrong. Persists because the lesson feels more important than the truth." },
+      { tag: "Epistemic erosion", text: "Each accepted myth lowers the evidence threshold. People become confident in 'facts' they never verified, corroding the habit of checking." },
     ],
   },
 

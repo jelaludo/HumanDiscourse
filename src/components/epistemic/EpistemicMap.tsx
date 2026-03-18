@@ -120,11 +120,14 @@ export default function EpistemicMap() {
         .attr('opacity', q.opacity);
     });
 
+    // ── Responsive scale factor ──────────────────────────────────────────────
+    const s = W / ASPECT_W; // 1.0 at reference, <1 on mobile
+
     // ── Quadrant corner labels ───────────────────────────────────────────────
     const monoFont = "'JetBrains Mono', monospace";
     const labelMuted = '#6b6760';
-    const cornerPad = 10;
-    const cornerFontSize = 8.5;
+    const cornerPad = Math.max(6, 10 * s);
+    const cornerFontSize = Math.max(6, 8.5 * s);
 
     const cornerLabels = [
       { text: 'INTENTIONAL · FALSE', x: cornerPad, y: cornerPad + cornerFontSize, anchor: 'start' },
@@ -177,7 +180,7 @@ export default function EpistemicMap() {
 
     // Axis end labels
     const axisLabelColor = '#a09b8c';
-    const axisLabelSize = 10.5;
+    const axisLabelSize = Math.max(7, 10.5 * s);
     const axisLabelOffset = axisExtend + 6;
 
     const axisLabels = [
@@ -200,16 +203,14 @@ export default function EpistemicMap() {
         .text(al.text);
     });
 
-    // ── Harm arc (dashed semicircle, top half) ───────────────────────────────
+    // ── Harm arc (full circle) ────────────────────────────────────────────────
     const arcGroup = svg.append('g').attr('class', 'harm-arc');
 
-    // Draw arc as a path: top semicircle centered at cx,cy with radius arcR
-    // Goes from (cx-arcR, cy) counterclockwise over the top to (cx+arcR, cy)
-    const arcPath = `M ${cx - arcR},${cy} A ${arcR},${arcR} 0 0,1 ${cx + arcR},${cy}`;
-
     arcGroup
-      .append('path')
-      .attr('d', arcPath)
+      .append('circle')
+      .attr('cx', cx)
+      .attr('cy', cy)
+      .attr('r', arcR)
       .attr('fill', 'none')
       .attr('stroke', '#D85A30')
       .attr('stroke-width', 1.5)
@@ -227,41 +228,146 @@ export default function EpistemicMap() {
       .attr('text-anchor', 'end')
       .attr('fill', '#D85A30')
       .attr('font-family', monoFont)
-      .attr('font-size', 8)
+      .attr('font-size', Math.max(6, 8 * s))
       .attr('opacity', 0.7)
       .text('← harm boundary');
 
     arcGroup
       .append('text')
       .attr('x', arcLabelX)
-      .attr('y', arcLabelY + 11)
+      .attr('y', arcLabelY + 11 * s)
       .attr('text-anchor', 'end')
       .attr('fill', '#D85A30')
       .attr('font-family', monoFont)
-      .attr('font-size', 8)
+      .attr('font-size', Math.max(6, 8 * s))
       .attr('opacity', 0.7)
       .text('outside = harmful');
 
-    // ── Nodes ────────────────────────────────────────────────────────────────
+    // ── Nodes with collision-aware labels ──────────────────────────────────────
     const nodeGroup = svg.append('g').attr('class', 'nodes');
 
-    EPISTEMIC_ACTS.forEach((act) => {
-      const nx = cx + act.nx * scaleX;
-      const ny = cy - act.ny * scaleY;
+    // Responsive node / label sizing
+    const nodeR = Math.max(3, 5 * s);
+    const nodeRSelected = Math.max(4, 7 * s);
+    const harmRingR = Math.max(5, 9 * s);
+    const labelFontSize = Math.max(7, 10.5 * s);
+    const labelGap = Math.max(2, 3 * s);
+    const charW = labelFontSize * 0.62; // monospace width estimate
+    const labelH = labelFontSize * 1.2;
+
+    // ── Pass 1: compute node positions and initial label bounding boxes ─────
+    interface LabelLayout {
+      act: EpistemicAct;
+      px: number; py: number; // node pixel position
+      lx: number; ly: number; // label top-left corner
+      w: number; h: number;   // label dimensions
+      anchor: 'start' | 'end';
+      offsetX: number; offsetY: number; // offset from node for label placement
+    }
+
+    const layouts: LabelLayout[] = EPISTEMIC_ACTS.map((act) => {
+      const px = cx + act.nx * scaleX;
+      const py = cy - act.ny * scaleY;
+      const r = selectedAct?.id === act.id ? nodeRSelected : nodeR;
+      const w = act.label.length * charW;
+
+      // Default: label to the right; flip for right-edge or far-left-bottom nodes
+      const onRightEdge = act.nx > 0.65;
+      const onLeftEdge = act.nx < -0.65;
+      const placeLeft = onRightEdge || (onLeftEdge && act.ny < 0);
+
+      const offsetX = placeLeft ? -r - labelGap : r + labelGap;
+      const anchor: 'start' | 'end' = placeLeft ? 'end' : 'start';
+      const lx = placeLeft ? px - r - labelGap - w : px + r + labelGap;
+      const ly = py - labelH / 2;
+
+      return { act, px, py, lx, ly, w, h: labelH, anchor, offsetX, offsetY: 0 };
+    });
+
+    // ── Pass 2: detect and resolve label overlaps ──────────────────────────
+    const pad = 2 * s; // padding between labels
+
+    function rectsOverlap(a: LabelLayout, b: LabelLayout): boolean {
+      return !(a.lx + a.w + pad < b.lx || b.lx + b.w + pad < a.lx ||
+               a.ly + a.h + pad < b.ly || b.ly + b.h + pad < a.ly);
+    }
+
+    // Sort by distance from center so outer labels get displaced first
+    const sortedIndices = layouts
+      .map((l, i) => ({ i, dist: Math.sqrt(l.act.nx ** 2 + l.act.ny ** 2) }))
+      .sort((a, b) => b.dist - a.dist)
+      .map((d) => d.i);
+
+    // Try displacement strategies for overlapping labels
+    for (const idx of sortedIndices) {
+      const label = layouts[idx];
+      let hasOverlap = false;
+
+      for (let j = 0; j < layouts.length; j++) {
+        if (j === idx) continue;
+        if (rectsOverlap(label, layouts[j])) { hasOverlap = true; break; }
+      }
+      if (!hasOverlap) continue;
+
+      // Strategy 1: flip to opposite side
+      const r = selectedAct?.id === label.act.id ? nodeRSelected : nodeR;
+      const wasLeft = label.anchor === 'end';
+      const newAnchor: 'start' | 'end' = wasLeft ? 'start' : 'end';
+      const newOffsetX = wasLeft ? r + labelGap : -r - labelGap;
+      const newLx = wasLeft
+        ? label.px + r + labelGap
+        : label.px - r - labelGap - label.w;
+
+      const saved = { lx: label.lx, anchor: label.anchor, offsetX: label.offsetX };
+      label.lx = newLx;
+      label.anchor = newAnchor;
+      label.offsetX = newOffsetX;
+
+      let stillOverlaps = false;
+      for (let j = 0; j < layouts.length; j++) {
+        if (j === idx) continue;
+        if (rectsOverlap(label, layouts[j])) { stillOverlaps = true; break; }
+      }
+
+      if (!stillOverlaps) continue; // flip worked
+
+      // Restore and try strategy 2: vertical offset with leader line
+      label.lx = saved.lx;
+      label.anchor = saved.anchor;
+      label.offsetX = saved.offsetX;
+
+      // Try offsets: above, then below, increasing distance
+      const tryOffsets = [-labelH * 1.5, labelH * 1.5, -labelH * 2.5, labelH * 2.5, -labelH * 3.5, labelH * 3.5];
+      for (const dy of tryOffsets) {
+        label.ly = label.py - labelH / 2 + dy;
+        label.offsetY = dy;
+
+        let works = true;
+        for (let j = 0; j < layouts.length; j++) {
+          if (j === idx) continue;
+          if (rectsOverlap(label, layouts[j])) { works = false; break; }
+        }
+        if (works) break;
+      }
+    }
+
+    // ── Pass 3: render nodes, leader lines, and labels ─────────────────────
+    layouts.forEach((layout) => {
+      const { act, px, py, offsetX, offsetY } = layout;
       const color = nodeColor(act);
       const isSelected = selectedAct?.id === act.id;
-      const r = isSelected ? 7 : 5;
+      const r = isSelected ? nodeRSelected : nodeR;
 
       const g = nodeGroup
         .append('g')
-        .attr('transform', `translate(${nx},${ny})`)
+        .attr('transform', `translate(${px},${py})`)
         .attr('cursor', 'pointer')
         .on('click', () => handleNodeClick(act));
 
       // Harm outer ring
       if (act.isHarmful) {
         g.append('circle')
-          .attr('r', 9)
+          .attr('r', harmRingR)
           .attr('fill', 'none')
           .attr('stroke', COLOR_HARMFUL)
           .attr('stroke-width', 1)
@@ -277,18 +383,23 @@ export default function EpistemicMap() {
         .attr('stroke-width', isSelected ? 2 : 1)
         .attr('stroke-opacity', 1);
 
-      // Label
-      const labelFontSize = 10.5;
-      // Place to right normally, to left if node is in right portion (nx > 70% of W)
-      const onRightEdge = act.nx > 0.65;
-      const labelX = onRightEdge ? -r - 3 : r + 3;
-      const labelAnchor = onRightEdge ? 'end' : 'start';
+      // Leader line if label was vertically displaced
+      if (Math.abs(offsetY) > labelH) {
+        g.append('line')
+          .attr('x1', 0)
+          .attr('y1', 0)
+          .attr('x2', offsetX * 0.6)
+          .attr('y2', offsetY)
+          .attr('stroke', 'rgba(255,255,255,0.12)')
+          .attr('stroke-width', 0.75);
+      }
 
+      // Label
       const labelEl = g
         .append('text')
-        .attr('x', labelX)
-        .attr('y', 0)
-        .attr('text-anchor', labelAnchor)
+        .attr('x', offsetX)
+        .attr('y', offsetY)
+        .attr('text-anchor', layout.anchor)
         .attr('dominant-baseline', 'central')
         .attr('font-family', monoFont)
         .attr('font-size', labelFontSize)
